@@ -9,6 +9,7 @@ docs/apprentissage/
 *.tfstate.*
 .terraform/
 *.tfplan
+tfplan
 crash.log
 crash.*.log
 # Les vraies valeurs (ex. mon IP) restent locales ; on versionne seulement *.tfvars.example
