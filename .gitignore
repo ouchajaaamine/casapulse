@@ -1,57 +1,43 @@
-# --- Notes privées (le repo GitHub est public) ---
-CLAUDE.md
-labs/
-docs/apprentissage/
-
-# --- Terraform ---
-# Le state contient des IDs, des IP et parfois des secrets en clair
+# terraform
+.terraform/
 *.tfstate
 *.tfstate.*
-.terraform/
 *.tfplan
 tfplan
-crash.log
-crash.*.log
-# Les vraies valeurs (ex. mon IP) restent locales ; on versionne seulement *.tfvars.example
 *.tfvars
 !*.tfvars.example
+crash.log
+crash.*.log
 override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
-# NB : .terraform.lock.hcl DOIT être versionné (il fixe les versions des providers)
 
-# --- Secrets et variables d'environnement ---
+# secrets
 .env
 .env.*
 !.env.example
-
-# --- Clés ---
 *.pem
 *.key
 *.p12
 *.pfx
 id_rsa*
 id_ed25519*
-
-# --- Kubeconfig ---
-kubeconfig
 kubeconfig*
 *.kubeconfig
 .kube/
 
-# --- Python ---
+# python
 __pycache__/
 *.pyc
 .venv/
 venv/
 .pytest_cache/
 
-# --- Node / Next.js ---
+# node
 node_modules/
 .next/
 
-# --- Divers ---
 .DS_Store
 Thumbs.db
 .idea/
