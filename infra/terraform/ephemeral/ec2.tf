@@ -29,7 +29,7 @@ resource "aws_instance" "node" {
 
   metadata_options {
     http_tokens                 = "required"
-    http_put_response_hop_limit = 1 # pods can't reach imds yet
+    http_put_response_hop_limit = 2 # pods filtered by NetworkPolicy
   }
 
   lifecycle {
