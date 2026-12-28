@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: casapulse
+
+resources:
+  - namespace.yaml
+  - redpanda.yaml
+  - postgres.yaml
+  - simulator.yaml
+  - ingestion.yaml
+  - networkpolicy.yaml
+
+images:
+  - name: ghcr.io/ouchajaaamine/casapulse-simulator
+    newTag: ddfa2bf0511a088ff56953adba9ea1e590280932
+  - name: ghcr.io/ouchajaaamine/casapulse-ingestion
+    newTag: ddfa2bf0511a088ff56953adba9ea1e590280932

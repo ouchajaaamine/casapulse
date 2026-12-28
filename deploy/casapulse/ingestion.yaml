@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingestion
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ingestion
+  template:
+    metadata:
+      labels:
+        app: ingestion
+    spec:
+      initContainers:
+        - name: wait-topic
+          image: redpandadata/redpanda:v26.3.2
+          command: ["/bin/bash", "-c"]
+          args:
+            - until rpk topic describe gps.positions -X brokers=redpanda:9092 >/dev/null 2>&1; do echo waiting for topic; sleep 3; done
+          resources:
+            limits:
+              memory: 128Mi
+      containers:
+        - name: ingestion
+          image: ghcr.io/ouchajaaamine/casapulse-ingestion
+          env:
+            - name: KAFKA_BOOTSTRAP
+              value: redpanda:9092
+            - name: TOPIC
+              value: gps.positions
+            - name: GROUP_ID
+              value: ingestion
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: casapulse-db
+                  key: DATABASE_URL
+            - name: S3_BUCKET
+              value: casapulse-data-737046011294
+            - name: S3_PREFIX
+              value: history
+            - name: AWS_REGION
+              value: eu-west-3
+            - name: FLUSH_SECONDS
+              value: "300"
+            - name: FLUSH_ROWS
+              value: "10000"
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi

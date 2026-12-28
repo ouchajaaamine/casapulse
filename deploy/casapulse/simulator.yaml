@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: simulator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: simulator
+  template:
+    metadata:
+      labels:
+        app: simulator
+    spec:
+      initContainers:
+        - name: wait-topic
+          image: redpandadata/redpanda:v26.3.2
+          command: ["/bin/bash", "-c"]
+          args:
+            - until rpk topic describe gps.positions -X brokers=redpanda:9092 >/dev/null 2>&1; do echo waiting for topic; sleep 3; done
+          resources:
+            limits:
+              memory: 128Mi
+      containers:
+        - name: simulator
+          image: ghcr.io/ouchajaaamine/casapulse-simulator
+          env:
+            - name: KAFKA_BOOTSTRAP
+              value: redpanda:9092
+            - name: TOPIC
+              value: gps.positions
+            - name: VEHICLES_PER_LINE
+              value: "5"
+            - name: TICK_SECONDS
+              value: "5"
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
