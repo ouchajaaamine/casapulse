@@ -1,0 +1,77 @@
+import json
+import logging
+import os
+import signal
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from confluent_kafka import Producer
+
+from .fleet import build_fleet
+from .geo import load_routes
+
+log = logging.getLogger("simulator")
+DEFAULT_LINES = Path(__file__).resolve().parent.parent / "data" / "lines.geojson"
+
+
+def publish_tick(fleet, producer, topic, tick_s, now, on_delivery=None):
+    for v in fleet:
+        v.step(tick_s)
+        producer.produce(topic, key=v.vehicle_id, value=json.dumps(v.to_message(now)), on_delivery=on_delivery)
+    producer.poll(0)
+
+
+def main():
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    bootstrap = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
+    topic = os.environ.get("TOPIC", "gps.positions")
+    per_line = int(os.environ.get("VEHICLES_PER_LINE", "5"))
+    tick_s = float(os.environ.get("TICK_SECONDS", "5"))
+    seed = os.environ.get("SEED")
+    lines_file = os.environ.get("LINES_FILE", str(DEFAULT_LINES))
+
+    fleet = build_fleet(load_routes(lines_file), per_line, int(seed) if seed else None)
+    producer = Producer({
+        "bootstrap.servers": bootstrap,
+        "client.id": "simulator",
+        "acks": "all",
+        "enable.idempotence": True,
+        "linger.ms": 50,
+        "compression.type": "zstd",
+    })
+
+    errors = 0
+
+    def on_delivery(err, _msg):
+        nonlocal errors
+        if err:
+            errors += 1
+            log.warning("delivery failed: %s", err)
+
+    stopping = False
+
+    def stop(*_):
+        nonlocal stopping
+        stopping = True
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+
+    log.info("started: %d vehicles, topic=%s, bootstrap=%s", len(fleet), topic, bootstrap)
+    next_tick = time.monotonic()
+    ticks = 0
+    while not stopping:
+        publish_tick(fleet, producer, topic, tick_s, datetime.now(timezone.utc), on_delivery)
+        ticks += 1
+        if ticks % 12 == 0:
+            log.info("sent=%d delivery_errors=%d", ticks * len(fleet), errors)
+        next_tick += tick_s
+        time.sleep(max(0.0, next_tick - time.monotonic()))
+
+    log.info("stopping, flushing pending messages")
+    log.info("done, unsent=%d", producer.flush(10))
+
+
+if __name__ == "__main__":
+    main()
