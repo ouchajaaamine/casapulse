@@ -1,0 +1,77 @@
+name: terraform
+
+# CI only checks and plans; `terraform apply` is run by hand from Amine's PC.
+on:
+  pull_request:
+    paths:
+      - "infra/terraform/**"
+      - ".github/workflows/terraform.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/terraform/**"
+      - ".github/workflows/terraform.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checkov:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      # every skipped check carries its reason as a comment next to the resource
+      - name: scan terraform
+        run: |
+          pip install --quiet checkov==3.4.20
+          checkov -d infra/terraform --framework terraform --quiet --compact
+
+  plan:
+    needs: checkov
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [persistent, ephemeral]
+    permissions:
+      contents: read
+      id-token: write # lets the job ask GitHub for an OIDC token
+    defaults:
+      run:
+        working-directory: infra/terraform/${{ matrix.stack }}
+    env:
+      TF_IN_AUTOMATION: "1"
+      TF_VAR_my_ip: ${{ secrets.TF_MY_IP }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      # short-lived credentials of the read-only casapulse-ci-plan role, no access key
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::737046011294:role/casapulse-ci-plan
+          aws-region: eu-west-3
+
+      - if: matrix.stack == 'ephemeral'
+        name: ssh public key
+        env:
+          KEY: ${{ secrets.TF_SSH_PUBLIC_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/casapulse.pub
+
+      - run: terraform init -input=false
+      - run: terraform fmt -check
+      - run: terraform validate -no-color
+      # -lock=false: the role cannot write the lock file, and a plan changes nothing
+      - run: terraform plan -input=false -lock=false -no-color
