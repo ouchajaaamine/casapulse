@@ -9,7 +9,10 @@ from pathlib import Path
 
 from confluent_kafka import Producer
 
+from prometheus_client import start_http_server
+
 from .fleet import build_fleet
+from . import metrics
 from .geo import load_routes
 
 log = logging.getLogger("simulator")
@@ -17,10 +20,16 @@ DEFAULT_LINES = Path(__file__).resolve().parent.parent / "data" / "lines.geojson
 
 
 def publish_tick(fleet, producer, topic, tick_s, now, on_delivery=None):
+    states = Counter()
     for v in fleet:
         v.step(tick_s)
         producer.produce(topic, key=v.vehicle_id, value=json.dumps(v.to_message(now)), on_delivery=on_delivery)
+        metrics.MESSAGES.labels(v.route.line).inc()
+        states[(v.route.line, v.state.value)] += 1
     producer.poll(0)
+    metrics.VEHICLES.clear()
+    for (line, state), n in states.items():
+        metrics.VEHICLES.labels(line, state).set(n)
 
 
 def main():
@@ -49,6 +58,7 @@ def main():
         nonlocal errors
         if err:
             errors += 1
+            metrics.DELIVERY_ERRORS.inc()
             log.warning("delivery failed: %s", err)
 
     stopping = False
@@ -57,6 +67,7 @@ def main():
         nonlocal stopping
         stopping = True
 
+    start_http_server(int(os.environ.get("METRICS_PORT", "9100")))
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
 

@@ -3,8 +3,13 @@ import contextlib
 import logging
 import os
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+import time
+
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
+from prometheus_client import make_asgi_app
+
+from api import metrics
 
 from api.hub import Hub
 from api.store import PgStore
@@ -27,6 +32,19 @@ def create_app(store, interval=2.0):
 
     app = FastAPI(title="CasaPulse API", lifespan=lifespan)
     app.state.hub = hub
+    # /metrics is not routed by the Ingress: only Prometheus, inside the cluster, reads it
+    app.mount("/metrics", make_asgi_app())
+
+    @app.middleware("http")
+    async def measure(request: Request, call_next):
+        start = time.perf_counter()
+        response = await call_next(request)
+        route = request.scope.get("route")
+        path = getattr(route, "path", "other")
+        if path != "/metrics":
+            metrics.REQUESTS.labels(path, str(response.status_code)).inc()
+            metrics.LATENCY.labels(path).observe(time.perf_counter() - start)
+        return response
 
     @app.get("/healthz")
     async def healthz():

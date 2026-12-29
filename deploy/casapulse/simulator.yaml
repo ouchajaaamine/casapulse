@@ -24,6 +24,9 @@ spec:
       containers:
         - name: simulator
           image: ghcr.io/ouchajaaamine/casapulse-simulator
+          ports:
+            - name: metrics
+              containerPort: 9100
           env:
             - name: KAFKA_BOOTSTRAP
               value: redpanda:9092

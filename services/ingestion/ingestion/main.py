@@ -3,6 +3,9 @@ import os
 import signal
 import time
 
+from prometheus_client import start_http_server
+
+from . import metrics
 from .archive import ParquetBuffer, S3Archive
 from .db import PositionStore
 from .messages import InvalidMessage, parse
@@ -27,11 +30,17 @@ class Ingestor:
             self.stats["received"] += 1
             try:
                 batch.append(parse(m.value()))
+                metrics.MESSAGES.labels("ok").inc()
             except InvalidMessage as e:
                 self.stats["invalid"] += 1
+                metrics.MESSAGES.labels("invalid").inc()
                 log.warning("invalid message skipped (key=%s): %s", m.key(), e)
         if batch:
-            self.stats["upserted"] += self.store.upsert(batch)
+            with metrics.UPSERT_SECONDS.time():
+                n = self.store.upsert(batch)
+            self.stats["upserted"] += n
+            metrics.UPSERTED.inc(n)
+            metrics.LAST_MESSAGE.set_to_current_time()
             self.buffer.add(batch)
         if self.buffer.should_flush():
             self.flush()
@@ -39,8 +48,10 @@ class Ingestor:
     def flush(self):
         rows = self.buffer.drain()
         if rows:
-            keys = self.archive.write(rows)
+            with metrics.ARCHIVE_SECONDS.time():
+                keys = self.archive.write(rows)
             self.stats["archived"] += len(rows)
+            metrics.ARCHIVED.inc(len(rows))
             log.info("archived %d rows to %s", len(rows), ", ".join(keys))
         # offsets are committed only once the rows are safe in S3 (at-least-once)
         try:
@@ -78,17 +89,24 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
 
+    start_http_server(int(os.environ.get("METRICS_PORT", "9100")))
     store.connect()
     consumer.subscribe([topic], on_revoke=ingestor.on_revoke)
     log.info("started: topic=%s", topic)
 
-    last_report = time.monotonic()
+    last_report = last_stats = time.monotonic()
     try:
         while not stopping:
             ingestor.handle(consumer.consume(num_messages=500, timeout=1.0))
-            if time.monotonic() - last_report >= 60:
-                log.info("stats %s", ingestor.stats)
+            if time.monotonic() - last_report >= 30:
+                try:
+                    metrics.update_lag(consumer)
+                except Exception as e:  # never stop ingesting because of a metric
+                    log.warning("lag not measured: %s", e)
                 last_report = time.monotonic()
+            if time.monotonic() - last_stats >= 60:
+                log.info("stats %s", ingestor.stats)
+                last_stats = time.monotonic()
         log.info("stopping, flushing buffer")
         ingestor.flush()
     finally:

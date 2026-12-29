@@ -34,3 +34,14 @@ def test_one_tick_sends_one_message_per_vehicle():
     assert topic == "gps.positions"
     assert key == msg["vehicle_id"]
     assert msg["ts"] == "2026-12-28T15:00:00Z"
+
+
+def test_tick_updates_metrics():
+    from prometheus_client import REGISTRY
+    fleet = build_fleet(load_routes(LINES_FILE), 2, seed=3)
+    before = REGISTRY.get_sample_value("casapulse_simulator_messages_total", {"line": "T1"}) or 0
+    publish_tick(fleet, FakeProducer(), "gps.positions", 5, datetime(2026, 12, 29, tzinfo=timezone.utc))
+    assert REGISTRY.get_sample_value("casapulse_simulator_messages_total", {"line": "T1"}) == before + 2
+    total = sum(REGISTRY.get_sample_value("casapulse_simulator_vehicles", {"line": "T1", "state": st}) or 0
+                for st in ("MOVING", "DWELLING", "LAYOVER"))
+    assert total == 2

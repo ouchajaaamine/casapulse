@@ -98,3 +98,14 @@ def test_websocket_snapshot_then_updates():
             update = ws.receive_json()
             assert update["type"] == "update"
             assert update["vehicles"][0]["lat"] == 33.6
+
+
+def test_metrics_endpoint():
+    store = FakeStore([vehicle("T1-01", "2026-12-29T10:00:00+00:00")])
+    with TestClient(create_app(store, interval=0.01)) as client:
+        wait_for(client, 1)
+        client.get("/api/vehicles")
+        text = client.get("/metrics/").text
+        assert 'casapulse_api_http_requests_total{route="/api/vehicles",status="200"}' in text
+        assert "casapulse_api_vehicles 1.0" in text
+        assert "casapulse_api_data_age_seconds" in text

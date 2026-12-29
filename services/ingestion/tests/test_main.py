@@ -67,3 +67,42 @@ def test_revoke_flushes_the_buffer():
     ing.handle([FakeKafkaMessage(make_message())])
     ing.on_revoke(None, [])
     assert rec.calls == ["upsert:1", "archive:1", "commit"]
+
+
+def test_metrics_follow_the_stats():
+    from prometheus_client import REGISTRY
+
+    def value(name, labels=None):
+        return REGISTRY.get_sample_value(name, labels or {}) or 0
+
+    ok, bad, up = value("casapulse_ingestion_messages_total", {"result": "ok"}), \
+        value("casapulse_ingestion_messages_total", {"result": "invalid"}), value("casapulse_ingestion_upserted_total")
+    ing, _ = make_ingestor()
+    ing.handle([FakeKafkaMessage(b"garbage"), FakeKafkaMessage(make_message())])
+    assert value("casapulse_ingestion_messages_total", {"result": "ok"}) == ok + 1
+    assert value("casapulse_ingestion_messages_total", {"result": "invalid"}) == bad + 1
+    assert value("casapulse_ingestion_upserted_total") == up + 1
+    assert value("casapulse_ingestion_last_message_timestamp_seconds") > 0
+
+
+def test_lag_per_partition():
+    from prometheus_client import REGISTRY
+    from ingestion.metrics import update_lag
+
+    class TP:
+        def __init__(self, partition, offset=0):
+            self.partition, self.offset = partition, offset
+
+    class Consumer:
+        def assignment(self):
+            return [TP(0), TP(1)]
+
+        def get_watermark_offsets(self, tp, timeout, cached):
+            return (0, 100)
+
+        def position(self, tps):
+            return [TP(tps[0].partition, 70 if tps[0].partition == 0 else -1001)]
+
+    update_lag(Consumer())
+    assert REGISTRY.get_sample_value("casapulse_ingestion_consumer_lag", {"partition": "0"}) == 30
+    assert REGISTRY.get_sample_value("casapulse_ingestion_consumer_lag", {"partition": "1"}) == 100
