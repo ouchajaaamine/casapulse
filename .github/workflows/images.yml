@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "services/**"
+      - "web/**"
       - ".github/workflows/images.yml"
   workflow_dispatch:
 
@@ -21,22 +22,43 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [simulator, ingestion]
+        include:
+          - { service: simulator, path: services/simulator, lang: python }
+          - { service: ingestion, path: services/ingestion, lang: python }
+          - { service: api, path: services/api, lang: python }
+          - { service: web, path: web, lang: node }
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - if: matrix.lang == 'python'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
           cache: pip
-          cache-dependency-path: services/${{ matrix.service }}/requirements*.txt
+          cache-dependency-path: ${{ matrix.path }}/requirements*.txt
 
-      - name: tests
-        working-directory: services/${{ matrix.service }}
+      - if: matrix.lang == 'python'
+        name: tests
+        working-directory: ${{ matrix.path }}
         run: |
           pip install -r requirements-dev.txt
           pytest -q
+
+      - if: matrix.lang == 'node'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.1"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - if: matrix.lang == 'node'
+        name: tests
+        working-directory: ${{ matrix.path }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npx tsc --noEmit
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -48,7 +70,7 @@ jobs:
 
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: services/${{ matrix.service }}
+          context: ${{ matrix.path }}
           platforms: linux/amd64
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/casapulse-${{ matrix.service }}:${{ github.sha }}
