@@ -21,27 +21,25 @@ function svg(w: number, h: number, body: string, defs = ""): string {
 }
 
 function pauseBadge(cx: number, cy: number, color: string): string {
-  return `<circle cx="${cx}" cy="${cy}" r="5.4" fill="${color}" stroke="#fff" stroke-width="1"/>
-<rect x="${cx - 2.4}" y="${cy - 2.6}" width="1.7" height="5.2" rx=".6" fill="#fff"/>
-<rect x="${cx + 0.7}" y="${cy - 2.6}" width="1.7" height="5.2" rx=".6" fill="#fff"/>`;
+  return `<circle cx="${cx}" cy="${cy}" r="5.6" fill="#fff" stroke="${darker(color, 0.3)}" stroke-width="1.2"/>
+<rect x="${cx - 2.4}" y="${cy - 2.6}" width="1.7" height="5.2" rx=".6" fill="#0b1220"/>
+<rect x="${cx + 0.7}" y="${cy - 2.6}" width="1.7" height="5.2" rx=".6" fill="#0b1220"/>`;
 }
 
 function sideWindows(x: number, y0: number, y1: number): string {
   let out = "";
-  for (let y = y0; y + 3 <= y1; y += 4.4) out += `<rect x="${x}" y="${y}" width="1.5" height="3" rx=".5" fill="#4b5567" opacity=".55"/>`;
+  for (let y = y0; y + 3 <= y1; y += 4.4) out += `<rect x="${x}" y="${y}" width="1.5" height="3" rx=".5" fill="#0b1220" opacity=".55"/>`;
   return out;
 }
 
-// livery: off-white body so the vehicle stands out on its own coloured track,
-// line colour on the rim and the nose. Rings from outside in: dark edge, white, line colour.
-const BODY = "#f6f4ee";
-const ROOF = "#e2dfd6";
-const ROOF_LINE = "#b3ad9f";
+// livery: solid line colour body (much wider than the track, so it never melts into it),
+// white roof units, dark glazing. Rings from outside in: white, dark edge, then the body.
+const ROOF = "#ffffff";
+const ROOF_LINE = "rgba(11,18,32,.35)";
 
 function outlined(shapes: string, c: string): string {
-  return `<g stroke="${EDGE}" stroke-width="5.2" stroke-linejoin="round" opacity=".6" fill="none">${shapes}</g>
-<g stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" fill="none">${shapes}</g>
-<g stroke="${c}" stroke-width="1.9" stroke-linejoin="round" fill="${BODY}">${shapes}</g>`;
+  return `<g stroke="#ffffff" stroke-width="5" stroke-linejoin="round" fill="none">${shapes}</g>
+<g stroke="${EDGE}" stroke-width="2.2" stroke-linejoin="round" fill="${c}">${shapes}</g>`;
 }
 
 // three articulated cars, rounded noses, glazing, roof units and a pantograph
@@ -53,11 +51,10 @@ function tramDetail(c: string, moving: boolean): string {
   return svg(30, 100, `
 <rect x="5.5" y="7" width="19" height="91" rx="8" fill="#0b1220" opacity=".38" filter="url(#sh)"/>
 ${outlined(cars, c)}
-<path d="M7 13Q7 4.2 15 4.2T23 13V15.5Q15 11.8 7 15.5Z" fill="${c}"/>
-<path d="M7 87V84.5Q15 88.2 23 84.5V87Q23 95.8 15 95.8T7 87Z" fill="${c}"/>
-<rect x="8" y="29.8" width="14" height="3.1" rx="1" fill="#3b4252"/>
-<rect x="8" y="60.2" width="14" height="3.1" rx="1" fill="#3b4252"/>
-<path d="M9 10.8Q15 5.6 21 10.8L20.6 13.4Q15 10.8 9.4 13.4Z" fill="${GLASS}"/>
+<rect x="8" y="29.8" width="14" height="3.1" rx="1" fill="#0b1220"/>
+<rect x="8" y="60.2" width="14" height="3.1" rx="1" fill="#0b1220"/>
+<path d="M8.6 11Q15 4.8 21.4 11L20.8 14.2Q15 11.2 9.2 14.2Z" fill="#0b1220" opacity=".8"/>
+<path d="M9.2 89Q15 92.4 20.8 89L21.2 86.6Q15 90 8.8 86.6Z" fill="#0b1220" opacity=".55"/>
 <rect x="11" y="18" width="8" height="9" rx="1.8" fill="${ROOF}" stroke="${ROOF_LINE}" stroke-width=".6"/>
 <rect x="11" y="37" width="8" height="19" rx="1.8" fill="${ROOF}" stroke="${ROOF_LINE}" stroke-width=".6"/>
 <path d="M12.2 42.5L17.8 50.5M17.8 42.5L12.2 50.5" stroke="#4b5567" stroke-width="1"/>
@@ -80,10 +77,9 @@ function busDetail(c: string, moving: boolean): string {
 <rect x="2.6" y="7" width="3.6" height="2.2" rx=".8" fill="#334155"/>
 <rect x="23.8" y="7" width="3.6" height="2.2" rx=".8" fill="#334155"/>
 ${outlined(bodies, c)}
-<path d="M7 7Q7 4 10 4H20Q23 4 23 7V11H7Z" fill="${c}"/>
-<rect x="7" y="42" width="16" height="5.8" rx="1.2" fill="#2a3140"/>${bellows}
-<rect x="8.6" y="5.4" width="12.8" height="3.8" rx="1.4" fill="${GLASS}"/>
-<rect x="7" y="72" width="16" height="4" rx="1.4" fill="${c}"/>
+<rect x="7" y="42" width="16" height="5.8" rx="1.2" fill="#0b1220"/>${bellows}
+<rect x="8.4" y="5.2" width="13.2" height="4.2" rx="1.4" fill="#0b1220" opacity=".8"/>
+<rect x="9.5" y="73" width="11" height="2" rx=".8" fill="#0b1220" opacity=".55"/>
 <rect x="10.5" y="15" width="9" height="8" rx="1.6" fill="${ROOF}" stroke="${ROOF_LINE}" stroke-width=".6"/>
 <rect x="10.5" y="27" width="9" height="11" rx="1.6" fill="${ROOF}" stroke="${ROOF_LINE}" stroke-width=".6"/>
 <rect x="10.5" y="53" width="9" height="15" rx="1.6" fill="${ROOF}" stroke="${ROOF_LINE}" stroke-width=".6"/>
@@ -92,49 +88,34 @@ ${sideWindows(7.4, 50, 70)}${sideWindows(21.1, 50, 70)}
 ${moving ? "" : pauseBadge(15, 33, c)}`);
 }
 
-// low zoom: a compact pointed token for trams, a squarer one with a nose tab for buses
-function compact(kind: VehicleKind, c: string, moving: boolean): string {
-  const d =
-    kind === "tram"
-      ? "M16 3.5L24 11.5V27Q24 29.5 21.5 29.5H10.5Q8 29.5 8 27V11.5Z"
-      : "M13 5.2L16 2.4L19 5.2H21.5Q24.5 5.2 24.5 8.2V26.5Q24.5 29.5 21.5 29.5H10.5Q7.5 29.5 7.5 26.5V8.2Q7.5 5.2 10.5 5.2Z";
-  const body = `<path d="${d}" fill="none" stroke="${EDGE}" stroke-width="4.4" stroke-linejoin="round" opacity=".6"/>
-<path d="${d}" fill="${c}" stroke="${OUTLINE}" stroke-width="2.4" stroke-linejoin="round"/>`;
-  const sign = moving
-    ? `<path d="M12 19.5L16 14.5L20 19.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`
-    : `<rect x="12.6" y="14" width="2.3" height="8" rx=".8" fill="#fff"/><rect x="17.1" y="14" width="2.3" height="8" rx=".8" fill="#fff"/>`;
-  return svg(32, 34, `<ellipse cx="16" cy="19" rx="9.5" ry="12.5" fill="#0b1220" opacity=".35" filter="url(#sh)"/>${body}${sign}`);
-}
-
-// low zoom, part 1: a puck that never rotates, so the line code stays readable.
-// moving = white with a coloured ring, stopped = solid line colour.
-export function puckSvg(line: string, c: string, moving: boolean): string {
-  const fill = moving ? "#ffffff" : c;
-  const text = moving ? darker(c, 0.2) : "#ffffff";
-  const size = line.length > 2 ? 8.6 : 10.4;
+// mid zoom: a small top-down vehicle in a deepened line colour with a thick white outline
+// (reads on the map and on its own track), white windscreen at the front for the heading.
+export function miniVehicleSvg(kind: VehicleKind, c: string, moving: boolean): string {
+  const tram = kind === "tram";
+  const h = tram ? 46 : 36;
+  const body = tram
+    ? `<path d="M4 9Q4 2 11 2T18 9V37Q18 44 11 44T4 37Z"/>`
+    : `<rect x="4" y="2" width="14" height="32" rx="3.4"/>`;
+  const glass = tram
+    ? `<path d="M6.4 8.4Q11 3.6 15.6 8.4L15.2 10.4Q11 8 6.8 10.4Z" fill="#fff"/>`
+    : `<rect x="6" y="3.8" width="10" height="3.6" rx="1.2" fill="#fff"/>`;
+  const joints = tram
+    ? `<rect x="5" y="17.6" width="12" height="1.2" fill="#fff" opacity=".5"/><rect x="5" y="28" width="12" height="1.2" fill="#fff" opacity=".5"/>`
+    : `<rect x="5" y="19.6" width="12" height="1.2" fill="#fff" opacity=".5"/>`;
+  const pause = moving
+    ? ""
+    : `<circle cx="11" cy="${h / 2 + 2}" r="4.4" fill="#fff"/><rect x="9" y="${h / 2}" width="1.4" height="4.2" rx=".5" fill="${darker(c, 0.4)}"/><rect x="11.6" y="${h / 2}" width="1.4" height="4.2" rx=".5" fill="${darker(c, 0.4)}"/>`;
   return svg(
-    40,
-    40,
-    `<circle cx="20" cy="21.4" r="12.5" fill="#0b1220" opacity=".32" filter="url(#sh)"/>
-<circle cx="20" cy="20" r="12.6" fill="${EDGE}" opacity=".55"/>
-<circle cx="20" cy="20" r="11.6" fill="${c}"/>
-<circle cx="20" cy="20" r="${moving ? 8.6 : 9.4}" fill="${fill}"/>
-<text x="20" y="20" dy="${size * 0.36}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="${size}" letter-spacing="-.2" fill="${text}">${line}</text>`,
+    22,
+    h,
+    `<g transform="translate(0 1.4)" opacity=".28" filter="url(#sh)" fill="#0b1220">${body}</g>
+<g stroke="rgba(11,18,32,.28)" stroke-width="5.2" stroke-linejoin="round" fill="none">${body}</g>
+<g stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" fill="none">${body}</g>
+<g fill="${darker(c, 0.15)}">${body}</g>${joints}${glass}${pause}`,
   );
 }
 
-// low zoom, part 2: the pointer drawn ahead of the puck; only this layer rotates with the heading
-export function pointerSvg(c: string): string {
-  return svg(
-    40,
-    40,
-    `<path d="M20 0.6L28.4 11Q20 7.6 11.6 11Z" fill="none" stroke="${EDGE}" stroke-width="3.4" stroke-linejoin="round" opacity=".5"/>
-<path d="M20 0.6L28.4 11Q20 7.6 11.6 11Z" fill="${c}" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>`,
-  );
-}
-
-export function vehicleSvg(kind: VehicleKind, color: string, moving: boolean, detail: boolean): string {
-  if (!detail) return compact(kind, color, moving);
+export function vehicleSvg(kind: VehicleKind, color: string, moving: boolean): string {
   return kind === "tram" ? tramDetail(color, moving) : busDetail(color, moving);
 }
 

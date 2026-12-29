@@ -20,8 +20,7 @@ import {
   LANDMARK_KINDS,
   landmarkSvg,
   loadSvg,
-  pointerSvg,
-  puckSvg,
+  miniVehicleSvg,
   vehicleSvg,
   type VehicleKind,
 } from "@/lib/icons";
@@ -70,8 +69,9 @@ type VehicleFeature = {
 const BELOW_LABELS = "waterway_line_label";
 const FONT = ["Noto Sans Regular"];
 const FONT_BOLD = ["Noto Sans Bold"];
-const VEHICLE_LAYERS = ["veh-compact", "veh-detail"];
-const MOVING_ONLY = ["==", ["get", "st"], "m"] as unknown as maplibregl.ExpressionSpecification;
+const VEHICLE_LAYERS = ["veh-dot", "veh-compact", "veh-detail"];
+// level of detail: plain dots far out, small coloured vehicles in between, full drawings up close
+const PUCK_ZOOM = 12.5;
 const CLICKABLE = [...VEHICLE_LAYERS, "stop-dot", "stop-hub", "landmark-major", "landmark-minor"];
 const MAJOR_LANDMARKS = ["mosque", "stadium", "tower", "mall", "station"];
 const DETAIL_ZOOM = 15;
@@ -113,11 +113,10 @@ async function loadImages(map: maplibregl.Map) {
     );
   for (const line of LINES) {
     const color = LINE_COLORS[line];
-    add(`p-${line}`, pointerSvg(color));
     for (const moving of [true, false]) {
       const st = moving ? "m" : "s";
-      add(`c-${line}-${st}`, puckSvg(line, color, moving));
-      add(`d-${line}-${st}`, vehicleSvg(kindOf(line), color, moving, true));
+      add(`c-${line}-${st}`, miniVehicleSvg(kindOf(line), color, moving));
+      add(`d-${line}-${st}`, vehicleSvg(kindOf(line), color, moving));
     }
   }
   for (const kind of LANDMARK_KINDS) {
@@ -145,8 +144,9 @@ function addLayers(map: maplibregl.Map, network: Network, landmarks: Landmark[])
   });
 
   // each direction sits on its own side of the centreline, like real double track
-  const offset = byZoom(11, 0.9, 14, 2, 17, 5);
-  const core = byZoom(10, 2, 13, 3, 16, 5.5, 18, 9);
+  // thin, slightly muted lines: the network reads as a backdrop and the vehicles sit on top
+  const offset = byZoom(11, 0.7, 14, 1.5, 17, 3, 18, 4);
+  const core = byZoom(10, 1.5, 13, 2.2, 16, 3.4, 18, 4.6);
   const round = { "line-join": "round", "line-cap": "round" } as const;
   map.addLayer(
     {
@@ -156,9 +156,9 @@ function addLayers(map: maplibregl.Map, network: Network, landmarks: Landmark[])
       layout: round,
       paint: {
         "line-color": "#0b1220",
-        "line-opacity": 0.16,
-        "line-width": byZoom(10, 6, 16, 14),
-        "line-blur": byZoom(10, 3, 16, 7),
+        "line-opacity": 0.1,
+        "line-width": byZoom(10, 4, 16, 9),
+        "line-blur": byZoom(10, 2, 16, 5),
         "line-offset": offset,
         "line-translate": [0, 1.5],
       },
@@ -171,7 +171,7 @@ function addLayers(map: maplibregl.Map, network: Network, landmarks: Landmark[])
       type: "line",
       source: "routes",
       layout: round,
-      paint: { "line-color": "#ffffff", "line-width": byZoom(10, 3.6, 13, 5, 16, 8.5, 18, 13), "line-offset": offset },
+      paint: { "line-color": "#ffffff", "line-width": byZoom(10, 2.8, 13, 3.8, 16, 5.6, 18, 7.4), "line-offset": offset },
     },
     BELOW_LABELS,
   );
@@ -181,7 +181,7 @@ function addLayers(map: maplibregl.Map, network: Network, landmarks: Landmark[])
       type: "line",
       source: "routes",
       layout: round,
-      paint: { "line-color": lineColor, "line-width": core, "line-offset": offset },
+      paint: { "line-color": lineColor, "line-width": core, "line-offset": offset, "line-opacity": 0.9 },
     },
     BELOW_LABELS,
   );
@@ -348,36 +348,47 @@ function addLayers(map: maplibregl.Map, network: Network, landmarks: Landmark[])
       "icon-ignore-placement": true,
       "symbol-sort-key": ["case", ["==", ["get", "st"], "m"], 1, 0],
     }) as maplibregl.SymbolLayerSpecification["layout"];
-  const puckSize = byZoom(9, 0.6, 12, 0.78, 15, 0.95);
   map.addLayer({
-    id: "veh-pointer",
-    type: "symbol",
+    id: "veh-dot",
+    type: "circle",
     source: "vehicles",
-    maxzoom: DETAIL_ZOOM,
-    filter: MOVING_ONLY,
-    layout: {
-      ...vehicleLayout("p-", puckSize),
-      "icon-image": ["concat", "p-", ["get", "line"]],
+    maxzoom: PUCK_ZOOM,
+    paint: {
+      "circle-radius": byZoom(9, 2.4, 11, 3.2, 12.5, 4.4),
+      "circle-color": ["case", ["==", ["get", "st"], "m"], lineColor, "#ffffff"],
+      "circle-stroke-color": ["case", ["==", ["get", "st"], "m"], "#ffffff", lineColor],
+      "circle-stroke-width": byZoom(9, 1, 12.5, 1.6),
+      "circle-pitch-alignment": "map",
+    },
+  });
+  // soft white glow that lifts the drawn vehicle off its coloured track
+  map.addLayer({
+    id: "veh-halo",
+    type: "circle",
+    source: "vehicles",
+    minzoom: DETAIL_ZOOM,
+    paint: {
+      "circle-radius": ["interpolate", ["exponential", 2], ["zoom"], 15, 12, 16, 18, 17, 30, 18, 52] as unknown as Expr,
+      "circle-color": "#ffffff",
+      "circle-opacity": 0.55,
+      "circle-blur": 0.85,
+      "circle-pitch-alignment": "map",
     },
   });
   map.addLayer({
     id: "veh-compact",
     type: "symbol",
     source: "vehicles",
+    minzoom: PUCK_ZOOM,
     maxzoom: DETAIL_ZOOM,
-    layout: {
-      ...vehicleLayout("c-", puckSize),
-      "icon-rotate": 0,
-      "icon-rotation-alignment": "viewport",
-      "icon-pitch-alignment": "viewport",
-    },
+    layout: vehicleLayout("c-", byZoom(PUCK_ZOOM, 0.72, 14, 0.88, 15, 1.02)),
   });
   map.addLayer({
     id: "veh-detail",
     type: "symbol",
     source: "vehicles",
     minzoom: DETAIL_ZOOM,
-    layout: vehicleLayout("d-", ["interpolate", ["exponential", 2], ["zoom"], 15, 0.5, 16, 0.72, 17, 1.05, 18, 1.6] as unknown as Expr),
+    layout: vehicleLayout("d-", ["interpolate", ["exponential", 2], ["zoom"], 15, 0.62, 16, 0.95, 17, 1.5, 18, 2.4] as unknown as Expr),
   });
   map.addLayer({
     id: "veh-label",
@@ -401,19 +412,24 @@ function applyLineState(map: maplibregl.Map, hidden: Set<string>, focus: string 
   const onVisible = asExpr(["in", ["get", "line"], ["literal", visible]]);
   const stopVisible = asExpr(["any", ...visible.map((l) => ["==", ["get", `has_${l}`], true])]);
   for (const [id, base] of Object.entries(ROUTE_FILTERS)) map.setFilter(id, asExpr(["all", base, onVisible]));
-  for (const id of [...VEHICLE_LAYERS, "veh-label"]) map.setFilter(id, onVisible);
-  map.setFilter("veh-pointer", asExpr(["all", MOVING_ONLY, onVisible]));
-  map.setPaintProperty("veh-pointer", "icon-opacity", focus ? asExpr(["case", ["==", ["get", "line"], focus], 1, 0.3]) : 1);
+  for (const id of [...VEHICLE_LAYERS, "veh-label", "veh-halo"]) map.setFilter(id, onVisible);
   map.setFilter("stop-dot", asExpr(["all", ["!", ["get", "hub"]], stopVisible]));
   map.setFilter("stop-hub", asExpr(["all", ["get", "hub"], stopVisible]));
   map.setFilter("stop-label", stopVisible);
 
   const dim = (on: number, off: number) => (focus ? asExpr(["case", ["==", ["get", "line"], focus], on, off]) : on);
-  map.setPaintProperty("route-core", "line-opacity", dim(1, 0.22));
+  // up close the track fades so the drawn vehicles carry the colour
+  map.setPaintProperty(
+    "route-core",
+    "line-opacity",
+    focus ? dim(0.9, 0.2) : asExpr(["interpolate", ["linear"], ["zoom"], 14.5, 0.9, 16, 0.45]),
+  );
   map.setPaintProperty("route-casing", "line-opacity", dim(1, 0.35));
-  map.setPaintProperty("route-shadow", "line-opacity", dim(0.16, 0.04));
+  map.setPaintProperty("route-shadow", "line-opacity", dim(0.1, 0.03));
   map.setPaintProperty("route-bus-center", "line-opacity", dim(0.9, 0.2));
-  for (const id of VEHICLE_LAYERS) map.setPaintProperty(id, "icon-opacity", dim(1, 0.3));
+  for (const id of ["veh-compact", "veh-detail"]) map.setPaintProperty(id, "icon-opacity", dim(1, 0.3));
+  map.setPaintProperty("veh-dot", "circle-opacity", dim(1, 0.25));
+  map.setPaintProperty("veh-dot", "circle-stroke-opacity", dim(1, 0.25));
 }
 
 function Glyph({ d }: { d: string }) {
@@ -538,7 +554,8 @@ export default function LiveMap(props: Props) {
       const sel = latest.current.selection;
       if (sel?.kind === "vehicle") {
         const w = 0.5 + 0.5 * Math.sin(now / 360);
-        const base = map.getZoom() >= DETAIL_ZOOM ? 26 : 17;
+        const z = map.getZoom();
+        const base = z >= DETAIL_ZOOM ? 14 * Math.pow(2, z - DETAIL_ZOOM) + 14 : z >= PUCK_ZOOM ? 16 : 9;
         map.setPaintProperty("veh-selected", "circle-radius", base + 6 * w);
         map.setPaintProperty("veh-selected", "circle-opacity", 0.2 - 0.12 * w);
         const t = tracks.current.get(sel.id);
