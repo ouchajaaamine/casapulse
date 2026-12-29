@@ -12,6 +12,15 @@ on:
 permissions:
   contents: read
 
+# one run at a time: two runs must not race to update the image tags in deploy/
+concurrency:
+  group: images
+  cancel-in-progress: false
+
+env:
+  TRIVY_VERSION: "0.77.0"
+  TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+
 jobs:
   build:
     name: ${{ matrix.service }}
@@ -77,3 +86,41 @@ jobs:
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      # official release, checked against its published checksum
+      - name: install trivy
+        run: |
+          f="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSLO "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/$f"
+          echo "${TRIVY_SHA256}  $f" | sha256sum -c -
+          tar -xzf "$f" trivy
+          sudo mv trivy /usr/local/bin/
+
+      # a critical vulnerability with a fix available fails the run, so the image is never deployed
+      - name: scan image
+        run: |
+          trivy image --no-progress --severity CRITICAL --ignore-unfixed --exit-code 1 \
+            "ghcr.io/${{ github.repository_owner }}/casapulse-${{ matrix.service }}:${{ github.sha }}"
+
+  # every image built and scanned clean: point deploy/ at them (ArgoCD picks it up in step 4)
+  deploy-tag:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: update image tags
+        run: |
+          sed -i -E "s/(newTag: ).*/\1${GITHUB_SHA}/" deploy/casapulse/kustomization.yaml
+          git diff --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deploy/casapulse/kustomization.yaml
+          git diff --cached --quiet && { echo "already up to date"; exit 0; }
+          git commit -m "Deploy images ${GITHUB_SHA::7}"
+          git pull --rebase origin main
+          git push origin HEAD:main
