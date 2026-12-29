@@ -1,0 +1,186 @@
+{
+ "type": "FeatureCollection",
+ "attribution": "(c) OpenStreetMap contributors, ODbL 1.0",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Mosquée Hassan II",
+    "kind": "mosque",
+    "osm": "relation/6002963"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.632399,
+     33.608227
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Stade Mohammed V",
+    "kind": "stadium",
+    "osm": "way/1349843482"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.646828,
+     33.582851
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Twin Center",
+    "kind": "tower",
+    "osm": "node/770235536"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.632292,
+     33.586584
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Morocco Mall",
+    "kind": "mall",
+    "osm": "way/174580197"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.706859,
+     33.575802
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Gare Casa-Port",
+    "kind": "station",
+    "osm": "node/2429582026"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.612313,
+     33.599382
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Gare Casa-Voyageurs",
+    "kind": "station",
+    "osm": "node/7055155496"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.589664,
+     33.590357
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Place Mohammed V",
+    "kind": "square",
+    "osm": "node/12842747272"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.619841,
+     33.591638
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Parc de la Ligue Arabe",
+    "kind": "park",
+    "osm": "way/572383035"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.624064,
+     33.588272
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Cathédrale du Sacré-Cœur",
+    "kind": "church",
+    "osm": "way/417111236"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.624504,
+     33.591195
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Phare d'El Hank",
+    "kind": "lighthouse",
+    "osm": "way/491755179"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.654719,
+     33.609975
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Grand Théâtre de Casablanca",
+    "kind": "theatre",
+    "osm": "relation/18678171"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.62159,
+     33.592209
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Ancienne Médina",
+    "kind": "old_town",
+    "osm": "node/12215166612"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -7.620333,
+     33.600722
+    ]
+   }
+  }
+ ]
+}

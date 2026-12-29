@@ -37,8 +37,15 @@ venv/
 # node
 node_modules/
 .next/
+out/
+next-env.d.ts
+web/public/maplibre-gl-*.mjs
+web/AGENTS.md
+web/CLAUDE.md
 
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
+*.tsbuildinfo
+!web/.env.development
