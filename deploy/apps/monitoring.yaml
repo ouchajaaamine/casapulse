@@ -61,12 +61,14 @@ spec:
             testFramework: { enabled: false }
             # dashboards and data sources come from ConfigMaps in Git (sidecar)
             sidecar:
+              # the sidecar lists ConfigMaps at startup: 96Mi was OOMKilled
               resources:
-                requests: { cpu: 5m, memory: 48Mi }
-                limits: { memory: 96Mi }
+                requests: { cpu: 5m, memory: 64Mi }
+                limits: { memory: 192Mi }
+              # dashboards live in the monitoring namespace, as ConfigMaps only
               dashboards:
                 enabled: true
-                searchNamespace: ALL
+                resource: configmap
             additionalDataSources:
               - name: Loki
                 type: loki
