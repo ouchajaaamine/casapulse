@@ -2,7 +2,9 @@
 # The role can only read, which is enough for `terraform plan`; `apply` stays on Amine's PC.
 
 locals {
-  github_repo = "ouchajaaamine/casapulse"
+  # GitHub sends the immutable subject: owner and repo ids are part of it, so a repo
+  # recreated under the same name elsewhere could never get this role
+  github_sub = "repo:ouchajaaamine@155866986/casapulse@1499283646"
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -29,7 +31,7 @@ data "aws_iam_policy_document" "ci_assume" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.github_repo}:*"]
+      values   = ["${local.github_sub}:*"]
     }
   }
 }
