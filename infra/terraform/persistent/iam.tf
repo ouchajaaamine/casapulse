@@ -14,7 +14,7 @@ resource "aws_iam_role" "node" {
   assume_role_policy = data.aws_iam_policy_document.ec2_assume.json
 }
 
-# ssm and bedrock come later (phase 4 and 8)
+# bedrock comes later (phase 8)
 data "aws_iam_policy_document" "node" {
   statement {
     actions   = ["s3:ListBucket"]
@@ -24,6 +24,12 @@ data "aws_iam_policy_document" "node" {
   statement {
     actions   = ["s3:GetObject", "s3:PutObject"]
     resources = ["${aws_s3_bucket.data.arn}/*"]
+  }
+
+  # External Secrets reads the app secrets stored under /casapulse/
+  statement {
+    actions   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
+    resources = ["arn:aws:ssm:eu-west-3:${data.aws_caller_identity.current.account_id}:parameter/casapulse/*"]
   }
 }
 

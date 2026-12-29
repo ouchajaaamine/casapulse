@@ -17,3 +17,7 @@ output "eip_allocation_id" {
 output "eip_public_ip" {
   value = aws_eip.node.public_ip
 }
+
+output "ci_plan_role_arn" {
+  value = aws_iam_role.ci_plan.arn
+}
