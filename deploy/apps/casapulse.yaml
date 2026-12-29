@@ -18,6 +18,11 @@ spec:
       prune: true
     syncOptions:
       - RespectIgnoreDifferences=true
+      # ExternalSecret is a CRD installed by the external-secrets app
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff: { duration: 15s, factor: 2, maxDuration: 3m }
   # the Ops agent scales ingestion (phase 8); Git must not undo that
   ignoreDifferences:
     - group: apps

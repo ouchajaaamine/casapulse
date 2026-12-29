@@ -12,6 +12,7 @@ resources:
   - api.yaml
   - web.yaml
   - ingress.yaml
+  - externalsecret.yaml
 
 images:
   - name: ghcr.io/ouchajaaamine/casapulse-simulator
