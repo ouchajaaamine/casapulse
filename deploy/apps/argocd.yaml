@@ -1,0 +1,22 @@
+# ArgoCD manages its own installation: bump the version in deploy/argocd and it upgrades itself
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ouchajaaamine/casapulse.git
+    targetRevision: main
+    path: deploy/argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
+    syncOptions:
+      # the CRDs are too large for client-side apply
+      - ServerSideApply=true

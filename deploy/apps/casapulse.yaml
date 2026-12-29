@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: casapulse
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ouchajaaamine/casapulse.git
+    targetRevision: main
+    path: deploy/casapulse
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: casapulse
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - RespectIgnoreDifferences=true
+  # the Ops agent scales ingestion (phase 8); Git must not undo that
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: ingestion
+      jsonPointers:
+        - /spec/replicas
