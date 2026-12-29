@@ -10,7 +10,8 @@ export NEXT_TELEMETRY_DISABLED=1
 # Ctrl+C stops the whole process group: API, map, tunnel and its watchdog
 trap 'trap - EXIT; kill 0' EXIT INT TERM
 
-set -a; . "$ROOT/.env"; set +a
+POSTGRES_PASSWORD="$(aws ssm get-parameter --name /casapulse/db-password --with-decryption \
+  --region eu-west-3 --query Parameter.Value --output text)"
 
 [ -d "$ROOT/services/api/.venv" ] || { python3 -m venv "$ROOT/services/api/.venv"; "$ROOT/services/api/.venv/bin/pip" install -q -r "$ROOT/services/api/requirements.txt"; }
 [ -d "$ROOT/web/node_modules" ] || (cd "$ROOT/web" && npm install --no-fund --no-audit)
