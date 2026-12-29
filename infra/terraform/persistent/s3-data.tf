@@ -1,4 +1,9 @@
 resource "aws_s3_bucket" "data" {
+  # checkov:skip=CKV2_AWS_62:no consumer for S3 event notifications
+  # checkov:skip=CKV_AWS_18:access logs need another bucket and cost money; CloudTrail records API calls
+  # checkov:skip=CKV_AWS_144:cross-region replication doubles storage cost; data can be rebuilt
+  # checkov:skip=CKV_AWS_145:SSE-S3 (AES256) is enough here; a KMS key costs 1 $/month plus requests
+  # checkov:skip=CKV_AWS_21:no versioning on purpose: simulated, append-only data (decision 2026-12-17)
   bucket = "casapulse-data-${data.aws_caller_identity.current.account_id}"
 
   lifecycle {
@@ -23,4 +28,18 @@ resource "aws_s3_bucket_public_access_block" "data" {
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "data" {
+  bucket = aws_s3_bucket.data.id
+
+  rule {
+    id     = "abort-incomplete-uploads"
+    status = "Enabled"
+    filter {}
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
 }

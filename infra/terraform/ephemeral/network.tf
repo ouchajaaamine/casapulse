@@ -1,4 +1,5 @@
 resource "aws_vpc" "main" {
+  # checkov:skip=CKV2_AWS_11:flow logs cost CloudWatch money; one throwaway node, destroyed every evening
   cidr_block           = "10.0.0.0/16"
   enable_dns_hostnames = true
 
@@ -20,7 +21,8 @@ resource "aws_subnet" "public" {
   cidr_block        = "10.0.1.0/24"
   availability_zone = "eu-west-3a"
 
-  # the node needs internet at boot, before the eip is attached
+  # the node needs internet at boot, before the eip is attached (no NAT gateway by design)
+  # checkov:skip=CKV_AWS_130:public subnet on purpose, see above
   map_public_ip_on_launch = true
 
   tags = {
@@ -44,4 +46,9 @@ resource "aws_route_table" "public" {
 resource "aws_route_table_association" "public" {
   subnet_id      = aws_subnet.public.id
   route_table_id = aws_route_table.public.id
+}
+
+# nothing uses the VPC's default security group: strip all its rules
+resource "aws_default_security_group" "default" {
+  vpc_id = aws_vpc.main.id
 }
