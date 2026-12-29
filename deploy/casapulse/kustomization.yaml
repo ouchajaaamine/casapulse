@@ -12,6 +12,6 @@ resources:
 
 images:
   - name: ghcr.io/ouchajaaamine/casapulse-simulator
-    newTag: 67c251312723a07a52681316d922d6c8d4e97fa4
+    newTag: e254736be9637455a7e83769434e9ca4ce33dc68
   - name: ghcr.io/ouchajaaamine/casapulse-ingestion
-    newTag: 67c251312723a07a52681316d922d6c8d4e97fa4
+    newTag: e254736be9637455a7e83769434e9ca4ce33dc68
