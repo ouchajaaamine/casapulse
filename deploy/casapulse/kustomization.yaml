@@ -9,9 +9,16 @@ resources:
   - simulator.yaml
   - ingestion.yaml
   - networkpolicy.yaml
+  - api.yaml
+  - web.yaml
+  - ingress.yaml
 
 images:
   - name: ghcr.io/ouchajaaamine/casapulse-simulator
     newTag: e254736be9637455a7e83769434e9ca4ce33dc68
   - name: ghcr.io/ouchajaaamine/casapulse-ingestion
+    newTag: e254736be9637455a7e83769434e9ca4ce33dc68
+  - name: ghcr.io/ouchajaaamine/casapulse-api
+    newTag: e254736be9637455a7e83769434e9ca4ce33dc68
+  - name: ghcr.io/ouchajaaamine/casapulse-web
     newTag: e254736be9637455a7e83769434e9ca4ce33dc68

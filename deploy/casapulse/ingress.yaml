@@ -1,0 +1,32 @@
+# Traefik (shipped with k3s) listens on port 80 and routes by path:
+# /api and /ws go to the API, everything else to the map
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: casapulse
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api
+                port:
+                  name: http
+          - path: /ws
+            pathType: Prefix
+            backend:
+              service:
+                name: api
+                port:
+                  name: http
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  name: http
