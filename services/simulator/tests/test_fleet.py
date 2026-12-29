@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from simulator.fleet import State, Vehicle, build_fleet
+from simulator.fleet import HEADWAY_MIN, State, Vehicle, build_fleet, round_trip_s, vehicles_for_headway
 from simulator.geo import Route, load_routes
 
 LINES_FILE = Path(__file__).resolve().parent.parent / "data" / "lines.geojson"
@@ -86,3 +86,24 @@ def test_real_fleet_runs_for_two_hours():
             assert 0 <= v.distance_m <= v.route.length_m + 1e-6
             msg = v.to_message(now)
             assert 33.45 < msg["lat"] < 33.70 and -7.80 < msg["lon"] < -7.40
+
+
+def test_fleet_size_follows_real_headways():
+    routes = load_routes(LINES_FILE)
+    fleet = build_fleet(routes, seed=3)
+    per_line = {}
+    for v in fleet:
+        per_line[v.route.line] = per_line.get(v.route.line, 0) + 1
+    t1 = [r for r in routes if r.line == "T1"]
+    # T1: one end to the other takes about 73 min in real life (19 km/h commercial speed)
+    assert 65 * 60 < round_trip_s(t1) / 2 < 80 * 60
+    assert per_line["T1"] == vehicles_for_headway(t1, HEADWAY_MIN["T1"])
+    assert 25 <= per_line["T1"] <= 35
+    assert per_line["T1"] > per_line["T2"] > per_line["T3"]
+    # Casablanca runs 40 articulated buses on the busway
+    assert per_line["BW1"] + per_line["BW2"] <= 40
+    assert len({v.vehicle_id for v in fleet}) == len(fleet)
+
+
+def test_fixed_count_still_works():
+    assert len(build_fleet(load_routes(LINES_FILE), 5, seed=1)) == 30

@@ -26,7 +26,8 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     bootstrap = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
     topic = os.environ.get("TOPIC", "gps.positions")
-    per_line = int(os.environ.get("VEHICLES_PER_LINE", "5"))
+    # unset: each line gets enough vehicles for its real headway
+    per_line = int(os.environ["VEHICLES_PER_LINE"]) if os.environ.get("VEHICLES_PER_LINE") else None
     tick_s = float(os.environ.get("TICK_SECONDS", "5"))
     seed = os.environ.get("SEED")
     lines_file = os.environ.get("LINES_FILE", str(DEFAULT_LINES))

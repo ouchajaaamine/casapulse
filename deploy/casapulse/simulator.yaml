@@ -29,8 +29,6 @@ spec:
               value: redpanda:9092
             - name: TOPIC
               value: gps.positions
-            - name: VEHICLES_PER_LINE
-              value: "5"
             - name: TICK_SECONDS
               value: "5"
           securityContext:

@@ -9,6 +9,10 @@ SPEED_KMH = {"tram": 25.0, "bus": 20.0}
 DWELL_S = (20, 30)
 LAYOVER_S = (60, 120)
 
+# peak-hour headway in minutes, from public figures: T1 5 and T2 7 (Casa Transports, 2020),
+# T3 and T4 10 (opening, September 2024), busway 5.5 (RATP Dev, 2024)
+HEADWAY_MIN = {"T1": 5, "T2": 7, "T3": 10, "T4": 10, "BW1": 5.5, "BW2": 5.5}
+
 
 class State(str, Enum):
     MOVING = "MOVING"
@@ -94,8 +98,24 @@ class Vehicle:
         }
 
 
-def build_fleet(routes, per_line, seed=None):
-    """per_line vehicles per line, alternating directions and spread along the track."""
+def round_trip_s(pair):
+    """Average time for one vehicle to run both directions, stops and terminus breaks included."""
+    total = 0.0
+    for r in pair:
+        total += r.length_m / (SPEED_KMH[r.mode] / 3.6) + len(r.stops) * sum(DWELL_S) / 2 + sum(LAYOVER_S) / 2
+    return total
+
+
+def vehicles_for_headway(pair, headway_min):
+    # a vehicle every headway_min minutes means round trip / headway vehicles on the line
+    return max(2, round(round_trip_s(pair) / (headway_min * 60)))
+
+
+def build_fleet(routes, per_line=None, seed=None):
+    """Vehicles alternate directions and are spread along the track.
+
+    per_line: an int for the same count on every line, or None to size each line from HEADWAY_MIN.
+    """
     rng = random.Random(seed)
     by_line = {}
     for r in routes:
@@ -105,8 +125,9 @@ def build_fleet(routes, per_line, seed=None):
     for line, pair in by_line.items():
         if len(pair) != 2:
             raise ValueError(f"{line}: expected 2 directions, got {len(pair)}")
-        per_direction = (per_line + 1) // 2
-        for k in range(per_line):
+        count = per_line if per_line is not None else vehicles_for_headway(pair, HEADWAY_MIN.get(line, 10))
+        per_direction = (count + 1) // 2
+        for k in range(count):
             route, opposite = (pair[0], pair[1]) if k % 2 == 0 else (pair[1], pair[0])
             start = (k // 2 + 0.5) / per_direction * route.length_m
             fleet.append(Vehicle(f"{line}-{k + 1:02d}", route, opposite, start, random.Random(rng.random())))
