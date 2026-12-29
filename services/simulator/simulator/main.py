@@ -1,4 +1,5 @@
 import json
+from collections import Counter
 import logging
 import os
 import signal
@@ -59,7 +60,9 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
 
-    log.info("started: %d vehicles, topic=%s, bootstrap=%s", len(fleet), topic, bootstrap)
+    per_line = Counter(v.route.line for v in fleet)
+    log.info("started: %d vehicles (%s), topic=%s, bootstrap=%s", len(fleet),
+             ", ".join(f"{k} {n}" for k, n in sorted(per_line.items())), topic, bootstrap)
     next_tick = time.monotonic()
     ticks = 0
     while not stopping:
