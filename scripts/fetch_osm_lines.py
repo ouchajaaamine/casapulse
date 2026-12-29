@@ -12,7 +12,10 @@ import urllib.request
 OVERPASS = "https://overpass-api.de/api/interpreter"
 BBOX = "33.45,-7.80,33.70,-7.40"
 LINES = ["T1", "T2", "T3", "T4", "BW1", "BW2"]
-OUT = pathlib.Path(__file__).resolve().parent.parent / "services/simulator/data/lines.geojson"
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "services/simulator/data/lines.geojson"
+# the map loads the same file as a static asset
+WEB_OUT = ROOT / "web/public/data/lines.geojson"
 
 QUERY = f"""[out:json][timeout:90][bbox:{BBOX}];
 relation["type"="route"]["route"~"^(tram|bus)$"]["ref"~"^({'|'.join(LINES)})$"]->.r;
@@ -71,13 +74,15 @@ def main():
             "geometry": {"type": "LineString", "coordinates": coords},
         })
 
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps({
+    text = json.dumps({
         "type": "FeatureCollection",
         "attribution": "(c) OpenStreetMap contributors, ODbL 1.0",
         "features": features,
-    }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"{OUT} : {len(features)} routes")
+    }, ensure_ascii=False, separators=(",", ":"))
+    for out in (OUT, WEB_OUT):
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        print(f"{out} : {len(features)} routes")
 
 
 if __name__ == "__main__":
