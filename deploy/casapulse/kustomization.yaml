@@ -15,10 +15,10 @@ resources:
 
 images:
   - name: ghcr.io/ouchajaaamine/casapulse-simulator
-    newTag: 30d75c00a8b15f2b71c404e04a1906ca839fb97c
+    newTag: 235b9fe4327384bc6f3dcf6e3be166db94aea69c
   - name: ghcr.io/ouchajaaamine/casapulse-ingestion
-    newTag: 30d75c00a8b15f2b71c404e04a1906ca839fb97c
+    newTag: 235b9fe4327384bc6f3dcf6e3be166db94aea69c
   - name: ghcr.io/ouchajaaamine/casapulse-api
-    newTag: 30d75c00a8b15f2b71c404e04a1906ca839fb97c
+    newTag: 235b9fe4327384bc6f3dcf6e3be166db94aea69c
   - name: ghcr.io/ouchajaaamine/casapulse-web
-    newTag: 30d75c00a8b15f2b71c404e04a1906ca839fb97c
+    newTag: 235b9fe4327384bc6f3dcf6e3be166db94aea69c
