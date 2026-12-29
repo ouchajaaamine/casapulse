@@ -8,6 +8,7 @@ resource "aws_key_pair" "node" {
 }
 
 resource "aws_instance" "node" {
+  # checkov:skip=CKV_AWS_135:m7i-flex is EBS-optimized by design; setting the flag would only force a rebuild
   # checkov:skip=CKV_AWS_126:detailed CloudWatch monitoring is paid; Prometheus does the monitoring (phase 5)
   ami                    = data.aws_ssm_parameter.ubuntu.insecure_value
   instance_type          = var.instance_type
@@ -15,7 +16,6 @@ resource "aws_instance" "node" {
   vpc_security_group_ids = [aws_security_group.node.id]
   iam_instance_profile   = local.persistent.node_instance_profile
   key_name               = aws_key_pair.node.key_name
-  ebs_optimized          = true
 
   user_data = templatefile("${path.module}/k3s-install.sh.tftpl", {
     k3s_version = var.k3s_version
