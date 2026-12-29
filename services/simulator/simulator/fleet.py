@@ -9,9 +9,9 @@ SPEED_KMH = {"tram": 25.0, "bus": 20.0}
 DWELL_S = (20, 30)
 LAYOVER_S = (60, 120)
 
-# peak-hour headway in minutes, from public figures: T1 5 and T2 7 (Casa Transports, 2020),
-# T3 and T4 10 (opening, September 2024), busway 5.5 (RATP Dev, 2024)
-HEADWAY_MIN = {"T1": 5, "T2": 7, "T3": 10, "T4": 10, "BW1": 5.5, "BW2": 5.5}
+# weekday peak headway in minutes, from the official Casatramway "Fréquences de passage"
+# sheets (winter timetable 2026). BW2 drops to 4 min for half an hour; 5 is its usual peak.
+HEADWAY_MIN = {"T1": 5, "T2": 6, "T3": 5, "T4": 5, "BW1": 5.5, "BW2": 5}
 
 
 class State(str, Enum):
