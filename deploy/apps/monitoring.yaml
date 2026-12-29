@@ -1,0 +1,93 @@
+# Prometheus, Grafana, Alertmanager, kube-state-metrics and node-exporter in one chart
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 96.13.0
+      helm:
+        valuesObject:
+          # k3s runs these inside one binary and does not expose them: scraping them would only raise alerts
+          kubeControllerManager: { enabled: false }
+          kubeScheduler: { enabled: false }
+          kubeProxy: { enabled: false }
+          kubeEtcd: { enabled: false }
+          defaultRules:
+            rules:
+              etcd: false
+              kubeControllerManager: false
+              kubeSchedulerAlerting: false
+              kubeSchedulerRecording: false
+              kubeProxy: false
+          prometheus:
+            prometheusSpec:
+              # short retention: the node has 8 GB and Prometheus is wiped at every destroy anyway
+              retention: 2d
+              retentionSize: 1GB
+              scrapeInterval: 30s
+              # pick up the ServiceMonitors and rules of every namespace, not only this release's
+              serviceMonitorSelectorNilUsesHelmValues: false
+              podMonitorSelectorNilUsesHelmValues: false
+              ruleSelectorNilUsesHelmValues: false
+              resources:
+                requests: { cpu: 100m, memory: 300Mi }
+                limits: { memory: 900Mi }
+          alertmanager:
+            alertmanagerSpec:
+              resources:
+                requests: { cpu: 10m, memory: 32Mi }
+                limits: { memory: 96Mi }
+          prometheusOperator:
+            resources:
+              requests: { cpu: 20m, memory: 48Mi }
+              limits: { memory: 192Mi }
+          kube-state-metrics:
+            resources:
+              requests: { cpu: 10m, memory: 32Mi }
+              limits: { memory: 128Mi }
+          prometheus-node-exporter:
+            resources:
+              requests: { cpu: 10m, memory: 24Mi }
+              limits: { memory: 64Mi }
+          grafana:
+            resources:
+              requests: { cpu: 20m, memory: 96Mi }
+              limits: { memory: 256Mi }
+            testFramework: { enabled: false }
+            # dashboards and data sources come from ConfigMaps in Git (sidecar)
+            sidecar:
+              resources:
+                requests: { cpu: 5m, memory: 48Mi }
+                limits: { memory: 96Mi }
+              dashboards:
+                enabled: true
+                searchNamespace: ALL
+            additionalDataSources:
+              - name: Loki
+                type: loki
+                uid: loki
+                url: http://loki.monitoring.svc:3100
+                access: proxy
+    - repoURL: https://github.com/ouchajaaamine/casapulse.git
+      targetRevision: main
+      path: deploy/monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true
+      # the operator CRDs are too large for client-side apply
+      - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff: { duration: 15s, factor: 2, maxDuration: 3m }
