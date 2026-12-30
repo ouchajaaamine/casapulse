@@ -1,0 +1,47 @@
+# one-off job, started by scripts/eta-dataset.sh (not synced by ArgoCD)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: eta-dataset
+  namespace: casapulse
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: eta-dataset
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: eta-dataset
+          image: IMAGE
+          command: ["/venv/bin/python", "-m", "eta.dataset"]
+          args: ["--source", "backfill", "--version", "VERSION"]
+          env:
+            - name: S3_BUCKET
+              value: casapulse-data-737046011294
+            - name: AWS_REGION
+              value: eu-west-3
+            - name: WORK_DIR
+              value: /work
+            # DuckDB spills to /work above this, so the pod stays under its limit
+            - name: DUCKDB_MEMORY_LIMIT
+              value: 1200MB
+          volumeMounts:
+            - name: work
+              mountPath: /work
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1Gi
+            limits:
+              memory: 2Gi
+      volumes:
+        - name: work
+          emptyDir:
+            sizeLimit: 6Gi
