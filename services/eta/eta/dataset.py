@@ -166,12 +166,12 @@ def main():
     p.add_argument("--snapshot-s", type=int, default=60)
     p.add_argument("--ahead", type=int, default=5)
     p.add_argument("--memory-limit", default=os.environ.get("DUCKDB_MEMORY_LIMIT", "1GB"))
-    p.add_argument("--work-dir", default=os.environ.get("WORK_DIR", tempfile.gettempdir()))
+    p.add_argument("--work-dir", default=os.environ.get("WORK_DIR"))
     p.add_argument("--no-upload", action="store_true")
     args = p.parse_args()
 
     bucket = os.environ.get("S3_BUCKET")
-    work = Path(args.work_dir)
+    work = Path(args.work_dir or tempfile.gettempdir())
     work.mkdir(parents=True, exist_ok=True)
     t0 = time.monotonic()
     if args.source.startswith("/") or args.source.startswith("."):

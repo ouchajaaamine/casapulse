@@ -25,6 +25,9 @@ spec:
               value: eu-west-3
             - name: WORK_DIR
               value: /work
+            # the root filesystem is read-only: Python and DuckDB need a writable temp dir
+            - name: TMPDIR
+              value: /work
             # DuckDB spills to /work above this, so the pod stays under its limit
             - name: DUCKDB_MEMORY_LIMIT
               value: 1200MB
