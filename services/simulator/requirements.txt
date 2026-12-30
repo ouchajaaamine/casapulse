@@ -1,2 +1,4 @@
 confluent-kafka==2.16.2
 prometheus-client==0.27.0
+pyarrow==27.0.0
+boto3==1.45.8

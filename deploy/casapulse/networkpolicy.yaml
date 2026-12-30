@@ -15,15 +15,17 @@ spec:
             except:
               - 169.254.169.254/32
 ---
-# ingestion writes to S3 with the node role
+# ingestion and the backfill job write to S3 with the node role
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-imds-ingestion
 spec:
   podSelector:
-    matchLabels:
-      app: ingestion
+    matchExpressions:
+      - key: app
+        operator: In
+        values: [ingestion, backfill]
   policyTypes: [Egress]
   egress:
     - to:

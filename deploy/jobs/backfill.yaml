@@ -1,0 +1,37 @@
+# one-off job, started by scripts/backfill.sh (not synced by ArgoCD, so a git push never reruns it)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: backfill
+  namespace: casapulse
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: backfill
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: backfill
+          image: IMAGE
+          command: ["/venv/bin/python", "-m", "simulator.backfill"]
+          args: ["--days", "DAYS", "--seed", "SEED"]
+          env:
+            - name: S3_BUCKET
+              value: casapulse-data-737046011294
+            - name: S3_PREFIX
+              value: backfill
+            - name: AWS_REGION
+              value: eu-west-3
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 500m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
