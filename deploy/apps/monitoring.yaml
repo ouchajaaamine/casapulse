@@ -59,6 +59,8 @@ spec:
               requests: { cpu: 20m, memory: 96Mi }
               limits: { memory: 256Mi }
             testFramework: { enabled: false }
+            admin:
+              existingSecret: grafana-admin
             # dashboards and data sources come from ConfigMaps in Git (sidecar)
             sidecar:
               # the sidecar lists ConfigMaps at startup: 96Mi was OOMKilled

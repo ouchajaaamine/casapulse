@@ -21,7 +21,7 @@ done
 step "k3s ready: $(kubectl get nodes --no-headers | awk '{print $1, $2, $5}')"
 
 # the database password lives in SSM; created only the first time
-bash "$ROOT/scripts/put-db-password.sh"
+bash "$ROOT/scripts/put-secrets.sh"
 
 step "installing ArgoCD"
 kubectl apply -k "$ROOT/deploy/argocd" --server-side --force-conflicts >/dev/null
