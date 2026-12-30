@@ -1,0 +1,99 @@
+# MLflow tracking server: runs and registry in PostgreSQL (database "mlflow"), files in S3.
+# Clients send files through the server (--serve-artifacts), so only this pod needs the instance role.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mlflow
+  template:
+    metadata:
+      labels:
+        app: mlflow
+    spec:
+      initContainers:
+        - name: create-db
+          image: postgis/postgis:18-3.7
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              until pg_isready -h postgres -U casapulse -q; do echo waiting for postgres; sleep 3; done
+              psql -h postgres -U casapulse -d casapulse -tAc "SELECT 1 FROM pg_database WHERE datname = 'mlflow'" | grep -q 1 \
+                || psql -h postgres -U casapulse -d casapulse -c "CREATE DATABASE mlflow"
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: casapulse-db
+                  key: POSTGRES_PASSWORD
+          resources:
+            limits:
+              memory: 128Mi
+      containers:
+        - name: mlflow
+          image: ghcr.io/ouchajaaamine/casapulse-mlflow
+          args:
+            - --host=0.0.0.0
+            - --port=5000
+            - --workers=1
+            - --backend-store-uri=postgresql://casapulse:$(POSTGRES_PASSWORD)@postgres:5432/mlflow
+            - --artifacts-destination=s3://casapulse-data-737046011294/mlflow
+            - --serve-artifacts
+            # Host headers the server answers: the Service name for the jobs, localhost for port-forward
+            - --allowed-hosts=mlflow,mlflow:5000,mlflow.casapulse.svc,mlflow.casapulse.svc:5000,localhost,localhost:5000,127.0.0.1:5000
+          ports:
+            - name: http
+              containerPort: 5000
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: casapulse-db
+                  key: POSTGRES_PASSWORD
+            - name: AWS_REGION
+              value: eu-west-3
+            - name: HOME
+              value: /tmp
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mlflow
+  labels:
+    app: mlflow
+spec:
+  selector:
+    app: mlflow
+  ports:
+    - name: http
+      port: 5000

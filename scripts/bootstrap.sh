@@ -45,4 +45,7 @@ for i in $(seq 1 90); do
   sleep 10
 done
 kubectl -n argocd get applications
+
+step "restoring the MLflow database from S3"
+bash "$ROOT/scripts/restore-db.sh"
 step "map live on http://$IP"

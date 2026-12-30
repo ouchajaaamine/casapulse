@@ -15,7 +15,7 @@ spec:
             except:
               - 169.254.169.254/32
 ---
-# ingestion and the backfill and dataset jobs use S3 with the node role
+# ingestion, MLflow and the backfill and dataset jobs use S3 with the node role
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -25,7 +25,7 @@ spec:
     matchExpressions:
       - key: app
         operator: In
-        values: [ingestion, backfill, eta-dataset]
+        values: [ingestion, backfill, eta-dataset, mlflow]
   policyTypes: [Egress]
   egress:
     - to:

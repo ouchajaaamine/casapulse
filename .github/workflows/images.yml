@@ -36,6 +36,7 @@ jobs:
           - { service: ingestion, path: services/ingestion, lang: python }
           - { service: api, path: services/api, lang: python }
           - { service: eta, path: services/eta, lang: python }
+          - { service: mlflow, path: services/mlflow, lang: python }
           - { service: web, path: web, lang: node }
 
     steps:
