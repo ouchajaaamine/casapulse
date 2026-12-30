@@ -18,6 +18,9 @@ PARQUET_SCHEMA = pa.schema([
     ("state", pa.string()),
     ("next_stop", pa.string()),
     ("ts", pa.timestamp("ms", tz="UTC")),
+    ("distance_m", pa.float32()),
+    ("next_stop_index", pa.int16()),
+    ("to_next_stop_m", pa.float32()),
 ])
 
 

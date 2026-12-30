@@ -14,6 +14,12 @@ def make_message(**overrides):
     return json.dumps(msg).encode()
 
 
+def make_message_v2(**overrides):
+    extra = {"schema_version": 2, "distance_m": 3450.2, "next_stop_index": 7, "to_next_stop_m": 320.5}
+    extra.update(overrides)
+    return make_message(**extra)
+
+
 class FakeKafkaMessage:
     def __init__(self, value, key=b"T1-03", error=None):
         self._value, self._key, self._error = value, key, error

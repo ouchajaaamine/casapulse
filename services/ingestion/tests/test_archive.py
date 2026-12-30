@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pyarrow.parquet as pq
 
-from conftest import make_message
+from conftest import make_message, make_message_v2
 from ingestion.archive import ParquetBuffer, S3Archive, to_parquet_bytes
 from ingestion.messages import parse
 
@@ -66,3 +66,10 @@ def test_archive_writes_one_object_per_hour():
     assert keys[1].startswith("history/date=2026-12-28/hour=16/")
     assert all(k.endswith(".parquet") for k in keys)
     assert len(s3.objects) == 2
+
+
+def test_parquet_mixes_v1_and_v2_rows():
+    table = pq.read_table(io.BytesIO(to_parquet_bytes([parse(make_message()), parse(make_message_v2())])))
+    rows = table.to_pylist()
+    assert rows[0]["to_next_stop_m"] is None
+    assert rows[1]["next_stop_index"] == 7 and abs(rows[1]["to_next_stop_m"] - 320.5) < 0.01

@@ -23,6 +23,10 @@ class Position:
     state: str
     next_stop: str
     ts: datetime
+    # schema v2 only: where the vehicle is along its track
+    distance_m: float | None = None
+    next_stop_index: int | None = None
+    to_next_stop_m: float | None = None
 
 
 def parse(raw):
@@ -32,7 +36,8 @@ def parse(raw):
         raise InvalidMessage(f"not json: {e}") from e
     if not isinstance(d, dict):
         raise InvalidMessage("not an object")
-    if d.get("schema_version") != 1:
+    version = d.get("schema_version")
+    if version not in (1, 2):
         raise InvalidMessage(f"unsupported schema_version: {d.get('schema_version')!r}")
 
     try:
@@ -47,6 +52,9 @@ def parse(raw):
             state=str(d["state"]),
             next_stop=str(d.get("next_stop", "")),
             ts=datetime.fromisoformat(d["ts"]),
+            distance_m=float(d["distance_m"]) if version == 2 else None,
+            next_stop_index=int(d["next_stop_index"]) if version == 2 else None,
+            to_next_stop_m=float(d["to_next_stop_m"]) if version == 2 else None,
         )
     except (KeyError, TypeError, ValueError) as e:
         raise InvalidMessage(f"bad field: {e}") from e
@@ -59,4 +67,6 @@ def parse(raw):
         raise InvalidMessage(f"position outside Casablanca: {p.lat}, {p.lon}")
     if p.speed_kmh < 0 or not 0 <= p.heading <= 360:
         raise InvalidMessage("speed or heading out of range")
+    if version == 2 and (p.distance_m < 0 or p.next_stop_index < 0 or p.to_next_stop_m < 0):
+        raise InvalidMessage("track position out of range")
     return p
