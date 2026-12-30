@@ -15,28 +15,29 @@ Live map of Casablanca's tram and busway network (T1–T4, BW1, BW2), built as a
 
 ## Architecture
 
+Data path, all inside k3s on one EC2 instance:
+
 ```mermaid
 flowchart LR
-    subgraph k3s["k3s on one EC2 instance (eu-west-3)"]
-        SIM[Simulator] -->|gps.positions| RP[(Redpanda)]
-        RP --> ING[Ingestion]
-        ING -->|upsert| PG[(PostGIS)]
-        PG --> API[API<br/>FastAPI + WebSocket]
-        WEB[Web<br/>Next.js + MapLibre]
-        TR[Traefik Ingress] --> API
-        TR --> WEB
-        PROM[Prometheus] -.scrape.-> SIM & ING & API
-        ALLOY[Alloy] -.logs.-> LOKI[(Loki)]
-        PROM & LOKI --> GRAF[Grafana]
-        ARGO[ArgoCD]
-        ESO[External Secrets]
-    end
+    SIM[Simulator] -->|gps.positions| RP[(Redpanda)]
+    RP --> ING[Ingestion]
+    ING -->|latest position| PG[(PostGIS)]
     ING -->|Parquet batches| S3[(S3)]
-    ESO --> SSM[(SSM Parameter Store)]
-    USER((Browser)) --> TR
-    GH[GitHub Actions] -->|images| GHCR[(GHCR)]
-    GH -->|new tag| GIT[(Git: deploy/)]
-    ARGO -->|pull| GIT
+    PG --> API[FastAPI<br/>REST + WebSocket]
+    API --> MAP[Next.js map]
+```
+
+Delivery and operations:
+
+```mermaid
+flowchart LR
+    DEV[git push] --> GHA[GitHub Actions<br/>tests, Trivy, build]
+    GHA -->|image| GHCR[(GHCR)]
+    GHA -->|new tag| GIT[(Git: deploy/)]
+    GIT -->|pull| ARGO[ArgoCD] --> K3S[k3s]
+    SSM[(SSM)] --> ESO[External Secrets] --> K3S
+    K3S -.metrics.-> PROM[Prometheus] --> GRAF[Grafana]
+    K3S -.logs.-> LOKI[Loki] --> GRAF
 ```
 
 Every pod on k3s could borrow the EC2 instance role through the metadata endpoint (169.254.169.254). Network policies block it in the application, ArgoCD and monitoring namespaces. Only the ingestion pod (which writes to S3) and the External Secrets controller keep access, and the block has been tested from a pod. k3s system pods in `kube-system` are not covered yet.
