@@ -22,11 +22,17 @@ DEFAULT_LINES = Path(__file__).resolve().parent.parent / "data" / "lines.geojson
 def publish_tick(fleet, producer, topic, tick_s, now, on_delivery=None):
     states = Counter()
     for v in fleet:
-        v.step(tick_s)
+        v.step(tick_s, now)
         producer.produce(topic, key=v.vehicle_id, value=json.dumps(v.to_message(now)), on_delivery=on_delivery)
         metrics.MESSAGES.labels(v.route.line).inc()
         states[(v.route.line, v.state.value)] += 1
     producer.poll(0)
+    moving = {}
+    for v in fleet:
+        if v.state.value == "MOVING" and not v.held:
+            moving.setdefault(v.route.line, []).append(v.speed_mps * 3.6)
+    for line, speeds in moving.items():
+        metrics.SPEED.labels(line).set(sum(speeds) / len(speeds))
     metrics.VEHICLES.clear()
     for (line, state), n in states.items():
         metrics.VEHICLES.labels(line, state).set(n)

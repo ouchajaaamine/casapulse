@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import timezone
 from enum import Enum
 
+from . import patterns
 from .geo import Route
 
 SPEED_KMH = {"tram": 25.0, "bus": 20.0}
@@ -31,13 +32,23 @@ class Vehicle:
     wait_s: float = 0.0
     speed_mps: float = 0.0
     next_stop: int = 0
+    hold_at_m: float | None = None  # unplanned stop ahead (lights, junction)
+    hold_s: float = 0.0
 
     def __post_init__(self):
         self.next_stop = self._first_stop_after(self.distance_m)
-        self._pick_speed()
+        self._pick_speed(None)
 
-    def _pick_speed(self):
-        self.speed_mps = SPEED_KMH[self.route.mode] / 3.6 * self.rng.uniform(0.85, 1.15)
+    def _pick_speed(self, now):
+        base = SPEED_KMH[self.route.mode] / 3.6 * patterns.speed_factor(self.route.mode, now)
+        self.speed_mps = base * self.rng.uniform(0.85, 1.15)
+
+    def _maybe_hold(self, now):
+        self.hold_at_m = None
+        if self.rng.random() < patterns.hold_chance(self.route.mode, now):
+            gap = self._target() - self.distance_m
+            self.hold_at_m = self.distance_m + gap * self.rng.uniform(0.2, 0.8)
+            self.hold_s = self.rng.uniform(*patterns.HOLD_S)
 
     def _first_stop_after(self, d):
         for i, stop in enumerate(self.route.stops):
@@ -50,7 +61,12 @@ class Vehicle:
             return self.route.stops[self.next_stop].distance_m
         return self.route.length_m
 
-    def step(self, dt):
+    @property
+    def held(self):
+        return self.hold_at_m is not None and self.distance_m >= self.hold_at_m
+
+    def step(self, dt, now=None):
+        """Moves the vehicle dt seconds forward. now (UTC) drives the time-of-day effects."""
         remaining = dt
         while remaining > 0:
             if self.state is not State.MOVING:
@@ -63,38 +79,57 @@ class Vehicle:
                         self.distance_m = 0.0
                         self.next_stop = self._first_stop_after(0.0)
                     self.state = State.MOVING
-                    self._pick_speed()
+                    self._pick_speed(now)
+                    self._maybe_hold(now)
                 continue
 
-            to_go = self._target() - self.distance_m
+            if self.held:
+                used = min(self.hold_s, remaining)
+                self.hold_s -= used
+                remaining -= used
+                if self.hold_s <= 0:
+                    self.hold_at_m = None
+                continue
+
+            goal = self._target() if self.hold_at_m is None else min(self._target(), self.hold_at_m)
+            to_go = goal - self.distance_m
             if self.speed_mps * remaining < to_go:
                 self.distance_m += self.speed_mps * remaining
                 return
 
-            self.distance_m = self._target()
+            self.distance_m = goal
             remaining -= to_go / self.speed_mps
+            if self.held:
+                continue
             if self.next_stop < len(self.route.stops):
+                stop = self.route.stops[self.next_stop]
                 self.next_stop += 1
-                self.state, self.wait_s = State.DWELLING, self.rng.uniform(*DWELL_S)
+                self.state = State.DWELLING
+                self.wait_s = patterns.dwell_s(stop.name, now, self.rng.uniform(*DWELL_S))
             else:
                 self.state, self.wait_s = State.LAYOVER, self.rng.uniform(*LAYOVER_S)
 
     def to_message(self, now):
         lon, lat, heading = self.route.point_at(self.distance_m)
         stops = self.route.stops
-        next_stop = stops[min(self.next_stop, len(stops) - 1)].name if stops else ""
+        index = min(self.next_stop, len(stops) - 1) if stops else 0
+        moving = self.state is State.MOVING and not self.held
         return {
-            "schema_version": 1,
+            "schema_version": 2,
             "vehicle_id": self.vehicle_id,
             "line": self.route.line,
             "direction": self.route.direction,
             "lat": round(lat, 6),
             "lon": round(lon, 6),
-            "speed_kmh": round(self.speed_mps * 3.6, 1) if self.state is State.MOVING else 0.0,
+            "speed_kmh": round(self.speed_mps * 3.6, 1) if moving else 0.0,
             "heading": round(heading, 1),
             "state": self.state.value,
-            "next_stop": next_stop,
+            "next_stop": stops[index].name if stops else "",
             "ts": now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            # position along the track, so the history can tell when a stop was reached
+            "distance_m": round(self.distance_m, 1),
+            "next_stop_index": index,
+            "to_next_stop_m": round(max(0.0, self._target() - self.distance_m), 1),
         }
 
 

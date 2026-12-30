@@ -61,7 +61,8 @@ def test_message_fields():
     assert msg["vehicle_id"] == "X-01"
     assert msg["state"] == "MOVING"
     assert set(msg) == {"schema_version", "vehicle_id", "line", "direction", "lat", "lon",
-                        "speed_kmh", "heading", "state", "next_stop", "ts"}
+                        "speed_kmh", "heading", "state", "next_stop", "ts",
+                        "distance_m", "next_stop_index", "to_next_stop_m"}
 
 
 def test_same_seed_same_simulation():
